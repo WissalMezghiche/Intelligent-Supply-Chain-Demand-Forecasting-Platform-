@@ -12,7 +12,11 @@
 
 A local control tower for a fictional European retailer, Helios Retail Europe. It turns daily sales into a 28-day demand forecast, a stockout-risk position, and a replenishment recommendation, then shows the results in FastAPI and Streamlit.
 
-The default path runs on a CPU laptop. It does not need a GPU, a paid API, Docker, or the Kaggle M5 download.
+The repository is public: [WissalMezghiche/Intelligent-Supply-Chain-Demand-Forecasting-Platform-](https://github.com/WissalMezghiche/Intelligent-Supply-Chain-Demand-Forecasting-Platform-). The folder `published/` is the synthetic sample snapshot, so a hosted copy opens the dashboard without retraining. It is not the Kaggle M5 dataset.
+
+The app stays online, including when this laptop is off, on [Streamlit Community Cloud](https://share.streamlit.io). Sign in with GitHub, create an app from branch `main`, and set the entry file to `dashboard/app.py` with Python 3.10. Community Cloud then keeps that URL available for anyone.
+
+The default path also runs on a CPU laptop. It does not need a GPU, a paid API, Docker, or the Kaggle M5 download.
 
 | | |
 | --- | --- |
