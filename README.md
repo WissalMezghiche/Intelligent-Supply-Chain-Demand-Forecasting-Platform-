@@ -1,144 +1,317 @@
-# Intelligent Supply Chain & Demand Forecasting Platform
+<p align="center">
+  <img src="docs/images/banner.svg" alt="Intelligent Supply Chain and Demand Forecasting Platform" width="100%">
+</p>
 
-Local forecasting and replenishment platform for a fictional European retailer, Helios Retail Europe. It builds a medallion data pipeline, forecasts 28 days of product-store demand, scores stockout risk, recommends replenishment quantities, and exposes the results through FastAPI and a Streamlit control tower.
+<p align="center">
+  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.10%2B-0F6E56?style=flat-square&logo=python&logoColor=white" alt="Python 3.10+"></a>
+  <img src="https://img.shields.io/badge/CPU-only-1F4E79?style=flat-square" alt="CPU only">
+  <img src="https://img.shields.io/badge/profile-local__small-C47B2B?style=flat-square" alt="Default profile local_small">
+  <img src="https://img.shields.io/badge/horizon-28%20days-0E1C2F?style=flat-square" alt="28 day horizon">
+  <img src="https://img.shields.io/badge/data-synthetic%20sample-8C3A4B?style=flat-square" alt="Synthetic sample data">
+</p>
 
-The default path runs on a CPU laptop. It does not need a GPU, a paid API, Docker, or the full M5 download.
+A local control tower for a fictional European retailer, Helios Retail Europe. It turns daily sales into a 28-day demand forecast, a stockout-risk position, and a replenishment recommendation, then shows the results in FastAPI and Streamlit.
+
+The default path runs on a CPU laptop. It does not need a GPU, a paid API, Docker, or the Kaggle M5 download.
+
+| | |
+| --- | --- |
+| Business question | Which products will run short, and how much should be ordered? |
+| Forecast | Next 28 days, recursive, no future actuals |
+| Decision | Safety stock, reorder point, OR-Tools replenishment |
+| Interface | Seven-page Streamlit control tower and a REST API |
+| Sample result | LightGBM holdout WAPE **0.173** on 200 series. Not an M5 score. |
+
+## Contents
+
+1. [Business problem](#business-problem)
+2. [Architecture](#architecture)
+3. [Data schema](#data-schema)
+4. [Technology](#technology)
+5. [Datasets](#datasets)
+6. [Install and run](#install-and-run)
+7. [Configuration](#configuration)
+8. [Pipeline commands](#pipeline-commands)
+9. [API](#api)
+10. [Dashboard](#dashboard)
+11. [Sample results](#sample-results)
+12. [Tests and Docker](#tests-and-docker)
+13. [Limits and next steps](#limits-and-next-steps)
 
 ## Business problem
 
-A retailer with many products, several warehouses and several suppliers needs to see which items will run out, how much to reorder, and which suppliers are late. Historical sales alone do not contain warehouses, purchase orders or supplier lead times. This project keeps that distinction explicit: demand can come from a sample generator or from an M5 extract, and the operational tables are synthetic.
+A retailer with many products, several warehouses, and several suppliers needs three numbers: expected demand, days of cover, and a feasible order quantity. Sales history does not contain warehouses, purchase orders, or supplier lead times. This project keeps that split explicit.
 
-## Main objectives
+- Demand comes from the built-in sample generator, or from an M5 extract when the official files are supplied.
+- Warehouses, suppliers, inventory, costs, and purchase orders are synthetic in both modes.
+- The copilot reads the calculated tables. It does not invent stock, forecasts, or supplier scores, and it cannot place an order.
 
-1. Predict daily product demand for the next 28 days.
-2. Flag products at risk of stockout.
-3. Surface volatile demand.
-4. Estimate inventory cover, safety stock and reorder points.
-5. Recommend replenishment quantities under a budget and warehouse capacity.
-6. Score supplier delivery performance on the synthetic purchase orders.
-7. Compare inventory policies on cost, stockouts and service level.
-8. Explain recommendations from the calculated tables.
-9. Show the results in an interactive dashboard.
-10. Answer a fixed set of operational questions without inventing numbers.
+### Objectives
 
-## Key features
-
-- Sample data generation with seed 42, so the platform runs before any external download.
-- Optional M5 subset loader and optional UCI Online Retail II loader.
-- Bronze, silver and gold tables in Parquet, with DuckDB SQL for the gold layer.
-- Leakage-safe lags and rolling statistics.
-- Naive, seasonal naive and moving-average baselines.
-- LightGBM and XGBoost, recursive 28-day forecasts, and local evaluation metrics.
-- MLflow tracking when it imports, plus a JSON experiment log either way.
-- Safety stock, reorder point, stockout risk and an OR-Tools replenishment model.
-- A deterministic copilot. An API key is optional and only rephrases the calculated answer.
-- FastAPI and a seven-page Streamlit dashboard that read the same Gold files.
+| Decision | What the platform calculates |
+| --- | --- |
+| Demand | Daily product-store forecast for 28 days, plus naive and seasonal baselines |
+| Risk | Cover against the forecast path, then LOW, MEDIUM, HIGH, or CRITICAL |
+| Inventory | Safety stock, reorder point, days of cover, overstock flag |
+| Replenishment | One-cycle order quantities under budget, capacity, and minimum-order rules |
+| Suppliers | On-time rate, delay, and a documented risk score on synthetic orders |
+| Explanation | Dashboard, API, and a deterministic copilot that cites the source file |
 
 ## Architecture
 
 ```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'fontFamily': 'Segoe UI, Arial', 'lineColor': '#1F4E79', 'textColor': '#0E1C2F'}}}%%
 flowchart LR
-    subgraph sources [Sources]
-        Sample[Synthetic sample]
-        M5[Optional M5 extract]
-    end
+    Sample["Synthetic sample"]:::source
+    M5["Optional M5 extract"]:::source
+    Bronze["Bronze\nraw Parquet"]:::layer
+    Silver["Silver\ncleaned tables"]:::layer
+    Gold["Gold\nbusiness tables"]:::layer
+    Features["Leakage-safe\nfeatures"]:::model
+    Models["LightGBM\nXGBoost"]:::model
+    Forecast["28-day\nforecast"]:::model
+    Inventory["Safety stock\nand risk"]:::decision
+    Optimiser["OR-Tools\nreplenishment"]:::decision
+    API["FastAPI"]:::serve
+    Dashboard["Streamlit\ncontrol tower"]:::serve
+    Copilot["Deterministic\ncopilot"]:::serve
+
     Sample --> Bronze
     M5 --> Bronze
     Bronze --> Silver --> Gold
-    Gold --> Features[Feature table]
-    Features --> Models[LightGBM and XGBoost]
-    Models --> Forecast[28-day forecast]
-    Forecast --> Inventory[Risk and safety stock]
-    Inventory --> Optimiser[OR-Tools]
-    Gold --> API[FastAPI]
+    Gold --> Features --> Models --> Forecast
+    Forecast --> Inventory --> Optimiser
+    Gold --> API
     Forecast --> API
     Inventory --> API
     Optimiser --> API
-    API --> Dashboard[Streamlit]
-    Gold --> Copilot[Deterministic copilot]
+    API --> Dashboard
+    Gold --> Copilot
+
+    classDef source fill:#E7F4EF,stroke:#0F6E56,color:#0E1C2F
+    classDef layer fill:#E8EEF6,stroke:#1F4E79,color:#0E1C2F
+    classDef model fill:#F8F1E6,stroke:#C47B2B,color:#0E1C2F
+    classDef decision fill:#F8EDEA,stroke:#8C3A4B,color:#0E1C2F
+    classDef serve fill:#F4F7F6,stroke:#0E1C2F,color:#0E1C2F
 ```
 
-Detail is in [docs/architecture.md](docs/architecture.md). Formulas are in [docs/methodology.md](docs/methodology.md). Columns are in [docs/data_dictionary.md](docs/data_dictionary.md).
+Green nodes are sources. Blue nodes are the medallion tables. Amber nodes are the forecast. Red nodes are the inventory decision. The control tower reads the same Gold files as the API, so the dashboard does not require the API process.
 
-## Technology stack
+### Medallion flow
 
-| Area | Libraries |
+```mermaid
+flowchart LR
+    A["CSV\nsample or M5 subset"] --> B["Bronze\n+ ingestion time"]
+    B --> C["Silver\ntypes, keys, gaps"]
+    C --> D["Gold SQL\nDuckDB"]
+    D --> E["Features\nlags before day t"]
+    E --> F["Train\nchronological split"]
+    F --> G["Forecast\nrecursive 28 days"]
+    G --> H["Risk and\nOR-Tools"]
+
+    style A fill:#E7F4EF,stroke:#0F6E56,color:#0E1C2F
+    style B fill:#E8EEF6,stroke:#1F4E79,color:#0E1C2F
+    style C fill:#E8EEF6,stroke:#1F4E79,color:#0E1C2F
+    style D fill:#E8EEF6,stroke:#1F4E79,color:#0E1C2F
+    style E fill:#F8F1E6,stroke:#C47B2B,color:#0E1C2F
+    style F fill:#F8F1E6,stroke:#C47B2B,color:#0E1C2F
+    style G fill:#F8F1E6,stroke:#C47B2B,color:#0E1C2F
+    style H fill:#F8EDEA,stroke:#8C3A4B,color:#0E1C2F
+```
+
+| Layer | Rule |
 | --- | --- |
-| Processing | Python 3.10+, pandas, Polars, DuckDB, PyArrow |
-| Forecasting | LightGBM, XGBoost, scikit-learn |
+| Bronze | Keep the source rows. Add source name, path, and ingestion time. Skip unchanged files unless `--force` is set. |
+| Silver | Coerce types, drop invalid rows, keep the last duplicate business key, and fill missing days inside a series with zero. |
+| Gold | DuckDB SQL in `src/processing/sql` writes the analytical tables. Forecasts, positions, and recommendations are added later. |
+
+More detail is in [docs/architecture.md](docs/architecture.md), formulas in [docs/methodology.md](docs/methodology.md), and columns in [docs/data_dictionary.md](docs/data_dictionary.md).
+
+### Forecast strategy
+
+```mermaid
+flowchart TB
+    History["Sales strictly before day t"] --> Features["Lags, rolling stats,\ncalendar, known price"]
+    Features --> OneStep["One-step tree model"]
+    OneStep --> Append["Append the prediction\nas the next day's history"]
+    Append --> Features
+    OneStep --> Horizon["28 published days\nintervals widen with sqrt of day"]
+
+    style History fill:#E8EEF6,stroke:#1F4E79,color:#0E1C2F
+    style Features fill:#F8F1E6,stroke:#C47B2B,color:#0E1C2F
+    style OneStep fill:#E7F4EF,stroke:#0F6E56,color:#0E1C2F
+    style Append fill:#F8F1E6,stroke:#C47B2B,color:#0E1C2F
+    style Horizon fill:#F4F7F6,stroke:#0E1C2F,color:#0E1C2F
+```
+
+The last 28 days are the holdout. The 28 days before that are validation for early stopping only. Rows are not shuffled, and the model is not refit on the holdout. The selected model is the tree model with the lower holdout WAPE.
+
+### Stockout bands
+
+Cover is the day the forecast, plus open purchase orders, exhausts available stock.
+
+```mermaid
+flowchart LR
+    Cover["Days of cover"] --> C["CRITICAL\nno stock, or cover ≤ 0.5 × lead time"]
+    Cover --> H["HIGH\ncover ≤ lead time"]
+    Cover --> M["MEDIUM\ncover ≤ lead time + review"]
+    Cover --> L["LOW\ncover beyond the review window"]
+
+    style C fill:#8C3A4B,stroke:#8C3A4B,color:#F4F7F6
+    style H fill:#C47B2B,stroke:#C47B2B,color:#0E1C2F
+    style M fill:#E6C56A,stroke:#C4A35A,color:#0E1C2F
+    style L fill:#0F6E56,stroke:#0F6E56,color:#F4F7F6
+```
+
+A supplier reliability below 0.75 escalates the band by one step. Overstock is a separate flag: cover above 90 days and available stock above 1.5 times the reorder point.
+
+```
+safety stock = Z × daily demand standard deviation × sqrt(lead time)
+reorder point = expected lead-time demand + safety stock
+```
+
+Default Z is 1.65. The reorder-point quantity is an order-up-to level. It is not the cost-minimising quantity. That quantity comes from the OR-Tools model, which minimises ordering, holding, and stockout cost for one cycle.
+
+## Data schema
+
+Sample mode creates every table with seed 42. The company is fictional. Those rows are not M5 and not a live procurement system.
+
+```mermaid
+erDiagram
+    PRODUCTS ||--o{ INVENTORY : stocked_as
+    WAREHOUSES ||--o{ INVENTORY : holds
+    PRODUCTS ||--o{ SALES : sold_as
+    WAREHOUSES ||--o{ SALES : sells_through
+    PRODUCTS ||--o{ PRICES : priced_as
+    SUPPLIERS ||--o{ PURCHASE_ORDERS : ships
+    PRODUCTS ||--o{ PURCHASE_ORDERS : ordered
+    WAREHOUSES ||--o{ PURCHASE_ORDERS : receives
+    PRODUCTS ||--o{ FORECASTS : predicted
+    PRODUCTS ||--o{ RECOMMENDATIONS : replenished
+
+    PRODUCTS {
+        string product_id PK
+        string category
+        float unit_cost
+        int minimum_order_quantity
+        bool active_status
+    }
+    WAREHOUSES {
+        string warehouse_id PK
+        string store_id
+        int capacity
+        float storage_cost_per_unit
+    }
+    SUPPLIERS {
+        string supplier_id PK
+        int average_lead_time_days
+        float reliability_score
+        float minimum_order_value
+    }
+    SALES {
+        string item_id
+        string store_id
+        date date
+        float sales
+    }
+    INVENTORY {
+        string product_id FK
+        string warehouse_id FK
+        float available_stock
+        float reserved_stock
+    }
+    PURCHASE_ORDERS {
+        string purchase_order_id PK
+        date expected_delivery_date
+        string order_status
+    }
+    FORECASTS {
+        string product_id FK
+        date forecast_date
+        float predicted_demand
+    }
+```
+
+| Gold table | Grain |
+| --- | --- |
+| `daily_sales` | Product, store, day, with price and revenue |
+| `demand_forecasting_features` | Same grain, with lags that are null for the first 28 days |
+| `forecasts` | Product, store, and each of the next 28 days |
+| `inventory_position` | Product and warehouse, with calculated safety stock and risk |
+| `recommendations` | Product and warehouse order quantity and the method that produced it |
+| `supplier_risk` | One row per synthetic supplier |
+
+Raw `safety_stock` is a placeholder zero. Calculated safety stock is `calculated_safety_stock`. In M5 mode the item and store identifiers come from the extract. Cost, stock, suppliers, and purchase orders stay synthetic, and M5 store ids are not renamed to European cities.
+
+## Technology
+
+| Area | Choice |
+| --- | --- |
+| Processing | Python 3.10+, pandas, Polars, DuckDB, PyArrow, Parquet |
+| Forecasting | LightGBM, XGBoost, scikit-learn, seasonal baselines |
 | Optimisation | OR-Tools CP-SAT, with a labeled greedy fallback |
 | Serving | FastAPI, Pydantic, Streamlit, Plotly |
-| Tracking | MLflow and `artifacts/metrics/experiments.json` |
+| Tracking | MLflow when it imports, plus `artifacts/metrics/experiments.json` |
 | Tests | pytest |
 
-Official documentation:
+[LightGBM](https://lightgbm.readthedocs.io/) · [XGBoost](https://xgboost.readthedocs.io/) · [OR-Tools CP-SAT](https://developers.google.com/optimization/cp/cp_solver) · [DuckDB](https://duckdb.org/docs/) · [FastAPI](https://fastapi.tiangolo.com/) · [Streamlit](https://docs.streamlit.io/) · [MLflow](https://mlflow.org/docs/latest/index.html) · [Polars](https://docs.pola.rs/) · [M5](https://www.kaggle.com/competitions/m5-forecasting-accuracy) · [UCI Online Retail II](https://archive.ics.uci.edu/dataset/502/online+retail+ii)
 
-- [LightGBM](https://lightgbm.readthedocs.io/)
-- [XGBoost](https://xgboost.readthedocs.io/)
-- [OR-Tools CP-SAT](https://developers.google.com/optimization/cp/cp_solver)
-- [DuckDB](https://duckdb.org/docs/)
-- [FastAPI](https://fastapi.tiangolo.com/)
-- [Streamlit](https://docs.streamlit.io/)
-- [MLflow](https://mlflow.org/docs/latest/index.html)
-- [Polars](https://docs.pola.rs/)
-- [M5 Forecasting Accuracy](https://www.kaggle.com/competitions/m5-forecasting-accuracy)
-- [UCI Online Retail II](https://archive.ics.uci.edu/dataset/502/online+retail+ii)
+PySpark and Airflow live under `pipelines/` and are not imported by the default command. LSTM training is optional and needs PyTorch. A temporal fusion transformer is not included.
 
-PySpark and Airflow are optional modules. They are not imported by the default pipeline. A temporal fusion transformer is not included. LSTM training is an optional module and requires PyTorch, which is not installed by default.
-
-## Dataset sources
+## Datasets
 
 | Source | Role |
 | --- | --- |
-| Built-in sample generator | Default demand, prices, calendar, products, warehouses, suppliers, inventory and purchase orders |
-| Kaggle M5 Forecasting Accuracy | Optional demand extract when `sales_train_validation.csv`, `calendar.csv` and `sell_prices.csv` are in `data/raw/m5/` |
-| UCI Online Retail II | Optional transaction file in `data/raw/uci/`. Not used by the forecast model |
+| Built-in generator, seed 42 | Default sales, prices, calendar, products, warehouses, suppliers, inventory, and purchase orders |
+| Kaggle M5 | Optional. Place `sales_train_validation.csv`, `calendar.csv`, and `sell_prices.csv` in `data/raw/m5/` |
+| UCI Online Retail II | Optional file in `data/raw/uci/`. Not used by the forecast model |
 
-## Dataset limitations
+The generator writes `data/synthetic/SYNTHETIC_DATA.md` and lists every simulated table. UCI transactions stay in their own Bronze file because the schema does not match the daily product-store forecast. Do not describe synthetic supplier scores as real performance.
 
-The sample is not M5 and not a real procurement system. `data/synthetic/SYNTHETIC_DATA.md` is written by the generator and lists every synthetic table. In M5 mode the sales identifiers come from the extract, but cost, stock, suppliers, warehouses and purchase orders are still synthetic. Do not report those figures as real supplier performance. UCI transactions are kept separate because the schema and the business context do not match the daily product-store forecast.
+## Install and run
 
-## Installation
-
-Verified on Windows 11 with Python 3.10.0 and PowerShell. The code targets Python 3.10 or newer. Python 3.11 is not required.
+Verified on Windows 11, Python 3.10.0, and PowerShell. Python 3.11 is not required.
 
 ```powershell
-cd "C:\Users\DELL Latitude 5330\Desktop\Intelligent Supply Chain & Demand Forecasting Platform"
+git clone https://github.com/WissalMezghiche/Intelligent-Supply-Chain-Demand-Forecasting-Platform-.git
+cd Intelligent-Supply-Chain-Demand-Forecasting-Platform-
 py -3.10 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+$env:PYTHONUTF8 = "1"
+.\.venv\Scripts\python.exe -m src.cli all
+.\.venv\Scripts\python.exe -m uvicorn api.main:app --host 127.0.0.1 --port 8000
+.\.venv\Scripts\python.exe -m streamlit run dashboard\app.py
 ```
 
-`scripts\run_all.ps1` creates the virtual environment if needed, installs dependencies, and runs the pipeline. Quote the path. It contains spaces and an ampersand.
+`scripts\run_all.ps1`, `scripts\run_api.ps1`, and `scripts\run_dashboard.ps1` wrap the same steps. On macOS or Linux, the `Makefile` targets `install`, `test`, `pipeline`, `api`, and `dashboard` use `.venv/bin/python`.
 
-On macOS or Linux the `Makefile` targets `install`, `test`, `pipeline`, `api` and `dashboard` use `.venv/bin/python`.
+The full sample command finished in 283 seconds on a Dell Latitude 5330, Intel Core i5-1245U, 16 GB RAM, with about 4 GB free at inspection.
 
 ## Configuration
 
-`config/settings.yaml` holds the profile, seed, horizon, service-level Z, costs and paths. The default profile is `local_small`: 40 products, 5 stores, 400 days, at most 200 series.
+`config/settings.yaml` holds the profile, seed, horizon, service-level Z, costs, and paths. The default profile is `local_small`: 40 products, 5 stores, 400 days, at most 200 series.
 
 | Profile | Intended machine |
 | --- | --- |
-| `local_small` | About 8 GB, and the default on this laptop |
-| `local_standard` | About 16 GB with several gigabytes free |
-| `scalable` | Larger samples and the optional Spark path |
-
-Environment variables, also listed in `.env.example`:
+| `local_small` | About 8 GB. Default. |
+| `local_standard` | About 16 GB with several gigabytes free. Set `SCP_PROFILE=local_standard`. |
+| `scalable` | Larger samples and the optional Spark path. |
 
 | Variable | Purpose |
 | --- | --- |
-| `SCP_PROFILE` | `local_small`, `local_standard` or `scalable` |
+| `SCP_PROFILE` | `local_small`, `local_standard`, or `scalable` |
 | `SCP_DATA_SOURCE` | `sample` or `m5` |
-| `SCP_PROJECT_ROOT` | Repository root if it cannot be inferred |
+| `SCP_PROJECT_ROOT` | Repository root when it cannot be inferred |
 | `SCP_N_JOBS` | Tree training threads. Default 4 |
 | `OPENAI_API_KEY` or `LLM_API_KEY` | Optional. Blank keeps the deterministic copilot |
 | `OPENAI_BASE_URL` | OpenAI-compatible base URL |
-| `LLM_MODEL` | Chat model used only to rephrase |
+| `LLM_MODEL` | Used only to rephrase the calculated answer |
 
-No API key is stored in the repository.
+Copy `.env.example` to `.env` only when a key is needed. No key is stored in the repository.
 
-## Data ingestion
+## Pipeline commands
 
-Sample mode:
+`python -m src.cli all` generates the sample, then runs bronze, silver, gold, features, training, the forward forecast, inventory, optimisation, supplier scores, and the EDA report.
 
 ```powershell
 $env:PYTHONUTF8 = "1"
@@ -146,72 +319,24 @@ $env:PYTHONUTF8 = "1"
 .\.venv\Scripts\python.exe -m src.cli bronze --force
 .\.venv\Scripts\python.exe -m src.cli silver
 .\.venv\Scripts\python.exe -m src.cli gold
-```
-
-`python -m src.cli all` runs generation, bronze, silver, gold, features, training, the forward forecast, inventory, optimisation, supplier scores and the EDA report.
-
-M5 mode, after the three official files are in `data/raw/m5/`:
-
-```powershell
-$env:SCP_DATA_SOURCE = "m5"
-.\.venv\Scripts\python.exe -m src.cli ingest-m5 --max-series 200
-.\.venv\Scripts\python.exe -m src.cli bronze --force
-.\.venv\Scripts\python.exe -m src.cli silver
-.\.venv\Scripts\python.exe -m src.cli gold
-```
-
-The loader does not read the full M5 sales file into pandas. DuckDB selects a hash-ordered subset, then only those series are unpivoted. Download instructions: https://www.kaggle.com/competitions/m5-forecasting-accuracy
-
-UCI, optional:
-
-```powershell
-.\.venv\Scripts\python.exe -m src.cli ingest-uci
-```
-
-A missing file is skipped. An `.xlsx` file needs `openpyxl`, which is not in the default requirements.
-
-## Training
-
-```powershell
-.\.venv\Scripts\python.exe -m src.cli features
 .\.venv\Scripts\python.exe -m src.cli train
-```
-
-Training writes:
-
-- `artifacts/models/lightgbm.joblib`
-- `artifacts/models/xgboost.joblib` when that fit succeeds
-- `artifacts/models/selected_model.json`
-- `artifacts/metrics/evaluation.json`
-- `artifacts/metrics/backtest_predictions.parquet`
-- `artifacts/metrics/experiments.json`
-
-The split is chronological. The last 28 days are the holdout. The previous 28 days are validation for early stopping. Rows are not shuffled. The selected model is the lower holdout WAPE among the trained tree models.
-
-## Forecasting
-
-```powershell
 .\.venv\Scripts\python.exe -m src.cli forecast
-```
-
-The operational forecast starts the day after the last actual sale. Each predicted day is appended before the next day is built. Future actuals are not used. Approximate intervals widen with the square root of the horizon day. They are not quantile-model intervals. Output: `data/gold/forecasts.parquet` and `artifacts/forecasts/forecast_28d.parquet`.
-
-Notebook: `notebooks/02_demand_forecasting.ipynb`.
-
-## Optimization
-
-```powershell
 .\.venv\Scripts\python.exe -m src.cli inventory
 .\.venv\Scripts\python.exe -m src.cli optimize
 ```
 
-Inventory writes safety stock, reorder points and risk to `data/gold/inventory_position.parquet`. Optimisation overwrites `data/gold/recommendations.parquet` and writes `artifacts/reports/optimization.json` and `artifacts/reports/policy_comparison.json`.
+M5 mode, after the three official files are in `data\raw\m5\`:
 
-The solver minimises ordering cost, holding cost and stockout cost for one replenishment cycle. It respects remaining warehouse capacity, supplier capacity, minimum order quantity, minimum order value and the procurement budget. A greedy result is stored with method `heuristic_fallback` and `optimal: false`. It is not an optimal solution.
+```powershell
+$env:SCP_DATA_SOURCE = "m5"
+.\.venv\Scripts\python.exe -m src.cli ingest-m5 --max-series 200
+```
 
-The comparison replays three policies on the forecast horizon: leave current open orders as they are, order with the reorder-point rule, and order with the solver quantities.
+DuckDB selects a hash-ordered subset and unpivots only those series. It does not load the full M5 sales file into pandas. A missing UCI file is skipped by `python -m src.cli ingest-uci`. An `.xlsx` file needs `openpyxl`, which is not in the default requirements.
 
-Notebook: `notebooks/03_inventory_optimization.ipynb`.
+Training writes `artifacts/models/lightgbm.joblib`, `artifacts/models/xgboost.joblib` when that fit succeeds, `artifacts/models/selected_model.json`, and `artifacts/metrics/evaluation.json`. The forecast writes `data/gold/forecasts.parquet`. Inventory and optimisation write `data/gold/inventory_position.parquet`, `data/gold/recommendations.parquet`, and `artifacts/reports/policy_comparison.json`.
+
+Notebooks: [exploratory analysis](notebooks/01_exploratory_data_analysis.ipynb), [forecasting](notebooks/02_demand_forecasting.ipynb), [inventory](notebooks/03_inventory_optimization.ipynb).
 
 ## API
 
@@ -219,26 +344,26 @@ Notebook: `notebooks/03_inventory_optimization.ipynb`.
 .\.venv\Scripts\python.exe -m uvicorn api.main:app --host 127.0.0.1 --port 8000
 ```
 
-Swagger is at http://127.0.0.1:8000/docs.
+Swagger is at `http://127.0.0.1:8000/docs`.
 
-| Method | Path |
-| --- | --- |
-| GET | `/health` |
-| GET | `/api/products` |
-| GET | `/api/warehouses` |
-| GET | `/api/sales/summary` |
-| GET | `/api/forecast` |
-| GET | `/api/forecast/{product_id}` |
-| GET | `/api/inventory/summary` |
-| GET | `/api/inventory/risks` |
-| GET | `/api/inventory/recommendations` |
-| POST | `/api/inventory/optimize` |
-| GET | `/api/suppliers/performance` |
-| GET | `/api/models/metrics` |
-| GET | `/api/models/experiments` |
-| POST | `/api/copilot/chat` |
+| Method | Path | Role |
+| --- | --- | --- |
+| GET | `/health` | Profile and whether Gold outputs exist |
+| GET | `/api/products` | Product catalog |
+| GET | `/api/warehouses` | Warehouses |
+| GET | `/api/sales/summary` | Revenue, volume, inventory value, risk count |
+| GET | `/api/forecast` | Forecast rows |
+| GET | `/api/forecast/{product_id}` | One product, with the horizon total |
+| GET | `/api/inventory/summary` | Inventory position summary |
+| GET | `/api/inventory/risks` | Risk bands |
+| GET | `/api/inventory/recommendations` | Order quantities |
+| POST | `/api/inventory/optimize` | Recalculate a scenario. `save` defaults to false |
+| GET | `/api/suppliers/performance` | Synthetic supplier scores |
+| GET | `/api/models/metrics` | Offline holdout |
+| GET | `/api/models/experiments` | Local experiment ledger |
+| POST | `/api/copilot/chat` | Grounded answer. Cannot place an order |
 
-Missing Gold data returns 409. Invalid input returns 422. The copilot cannot place orders.
+Missing Gold data returns 409. Invalid input returns 422.
 
 ## Dashboard
 
@@ -246,80 +371,92 @@ Missing Gold data returns 409. Invalid input returns 422. The copilot cannot pla
 .\.venv\Scripts\python.exe -m streamlit run dashboard\app.py
 ```
 
-The dashboard reads the Gold files directly. The API process does not have to be running.
-
-| Page | Contents |
+| Page | What it shows |
 | --- | --- |
-| Executive Overview | Revenue, volume, inventory value, risk and category charts from the loaded tables |
-| Demand Forecasting | Product and store selectors, history, 28-day forecast, holdout comparison |
-| Inventory Intelligence | Stock, safety stock, reorder point, cover and risk filters |
-| Replenishment Optimization | Recommendations and a scenario form that recalculates without saving over the Gold file |
-| Supplier Analytics | Delivery metrics on synthetic purchase orders |
-| AI Copilot | Grounded answers, sources, and a refusal if asked to place an order |
-| Model Monitoring | Offline holdout metrics. It does not invent production drift |
+| Executive Overview | Revenue, volume, inventory value, category mix, and risk, all from the loaded tables |
+| Demand Forecasting | History, 28-day forecast, interval, and holdout comparison |
+| Inventory Intelligence | Stock, safety stock, reorder point, cover, and risk filters |
+| Replenishment | Recommended quantities and a scenario that does not overwrite Gold |
+| Supplier Analytics | Delivery metrics, labeled as synthetic |
+| AI Copilot | Answers with source files, and a refusal if asked to place an order |
+| Model Monitoring | Offline holdout only. It does not invent production drift |
 
-## Docker
+<p align="center">
+  <img src="docs/images/01_executive_overview.png" alt="Executive overview with revenue, volume, and products at risk" width="32%">
+  <img src="docs/images/02_demand_forecasting.png" alt="Demand forecasting selectors and the 28-day window" width="32%">
+  <img src="docs/images/06_ai_copilot.png" alt="Copilot page stating that answers come from local tables" width="32%">
+</p>
 
-`docker compose up --build` starts the API on port 8000 and Streamlit on port 8501. Both mount `./data` and `./artifacts`. Run `python -m src.cli all` on the host or inside the API container before expecting figures.
+The capture frame is narrower than a desktop window, so some currency figures are clipped in the images. The pages themselves show the full values.
 
-Docker was not installed on the development laptop, so the image was not built or run here. If `docker` is not recognised, install Docker Desktop and reopen the terminal. More notes are in [docs/deployment.md](docs/deployment.md).
+## Sample results
 
-## Testing
+These figures are the `local_small` sample run on this laptop: 200 product-store series, 80,000 daily rows, holdout 2024-12-04 through 2024-12-31, forward window 2025-01-01 through 2025-01-28. They are not a Kaggle M5 leaderboard score. The unrounded file is `artifacts/metrics/evaluation.json`, which is gitignored.
+
+```mermaid
+xychart-beta
+    title "Holdout WAPE, lower is better"
+    x-axis ["LightGBM", "XGBoost", "Moving avg", "Naive", "Seasonal"]
+    y-axis "WAPE" 0 --> 0.30
+    bar [0.173, 0.185, 0.195, 0.245, 0.260]
+```
+
+| Model | MAE | RMSE | WAPE | MASE | Bias |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| LightGBM, selected | 2.183 | 3.504 | 0.173 | 1.026 | -0.729 |
+| XGBoost | 2.342 | 3.664 | 0.185 | 1.096 | -1.004 |
+| Moving average | 2.458 | 4.000 | 0.195 | 1.171 | 0.041 |
+| Naive | 3.092 | 5.314 | 0.245 | 1.451 | 0.526 |
+| Seasonal naive | 3.286 | 5.649 | 0.260 | 1.552 | 0.041 |
+
+Values are rounded to three decimals. MASE near 1 means the error is close to the seasonal-naive scale on the training history. Negative bias means the tree forecasts were low on this holdout. The moving-average baseline was the best baseline and was still worse than LightGBM.
+
+```mermaid
+pie showData
+    title "Inventory positions by risk"
+    "LOW" : 106
+    "MEDIUM" : 47
+    "HIGH" : 24
+    "CRITICAL" : 23
+```
+
+The same snapshot has 28 overstock flags. OR-Tools returned `OPTIMAL`: 103 order lines, 45,642 EUR operational cost, and 154,226 EUR purchase cost inside the 250,000 EUR budget.
+
+```mermaid
+xychart-beta
+    title "Simulated 28-day service level"
+    x-axis ["Current policy", "Reorder point", "Optimised"]
+    y-axis "Service level" 0 --> 1
+    bar [0.691, 0.796, 0.960]
+```
+
+Stock, suppliers, and purchase orders in that comparison are synthetic. The exact rows are in `artifacts/reports/policy_comparison.json`.
+
+On the executive overview, the loaded sample shows 12,961,629 EUR revenue, 887,987 units, 726,108 EUR inventory value, and 47 positions at HIGH or CRITICAL risk.
+
+## Tests and Docker
 
 ```powershell
 $env:PYTHONUTF8 = "1"
 .\.venv\Scripts\python.exe -m pytest
 ```
 
-Tests cover ingestion, silver and gold, lag and leakage checks, baselines, a tiny LightGBM fit, safety stock, risk, the solver under a tight budget, the copilot, API errors, a tiny end-to-end pipeline, and Streamlit startup for the overview page. They use a temporary project root. They do not read the full M5 file.
+Tests cover ingestion, silver and gold, lag and leakage checks, baselines, a tiny LightGBM fit, safety stock, risk, the solver under a tight budget, the copilot, API errors, a tiny end-to-end pipeline, and Streamlit startup for the overview page. The last full run on this machine exited 0 with 30 passed tests. GitHub Actions runs the same suite on Python 3.10.
 
-GitHub Actions is in `.github/workflows/tests.yml` and runs pytest on Python 3.10.
+```powershell
+docker compose up --build
+```
 
-## Performance results
+Compose starts the API on port 8000 and Streamlit on port 8501, with `./data` and `./artifacts` mounted. Run `python -m src.cli all` before expecting figures. Docker was not installed on the development laptop, so the image was not built here. See [docs/deployment.md](docs/deployment.md).
 
-The figures below come from the local sample run on this machine. They are not an M5 leaderboard score and they are not a production accuracy claim. The file of record is `artifacts/metrics/evaluation.json`, which is gitignored.
+## Limits and next steps
 
-Command: `python -m src.cli all` with profile `local_small` and `data_source=sample`.
+- The sample is not the M5 competition dataset and not a real supplier network.
+- Forecast intervals use the validation residual standard deviation times the square root of the horizon day. They are not quantile intervals.
+- The optimiser is one replenishment cycle, not a multi-period schedule.
+- A greedy result is stored as `heuristic_fallback` with `optimal: false`.
+- The monitoring page is an offline holdout. It does not show production drift.
 
-Machine: Dell Latitude 5330, 12th Gen Intel Core i5-1245U, 16 GB installed RAM, Windows 11, Python 3.10.0, CPU only. Free RAM at inspection was about 4 GB, which is why `local_small` is the default.
+Later work: multi-period replenishment, quantile intervals, more walk-forward origins, a real M5 run after the official files are downloaded, and production prediction logs before any drift chart.
 
-The run finished in 283 seconds. It used 200 product-store series, 80,000 daily rows, a holdout from 2024-12-04 through 2024-12-31, and a forward forecast from 2025-01-01 through 2025-01-28 (5,600 forecast rows). LightGBM was selected because its holdout WAPE was lower than XGBoost. The moving-average baseline was the best baseline and was still higher than LightGBM (`baseline_wape_lower_than_selected` is false).
-
-Holdout metrics from `artifacts/metrics/evaluation.json`:
-
-| Model | MAE | RMSE | WAPE | MASE | Bias |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| LightGBM | 2.183 | 3.504 | 0.173 | 1.026 | -0.729 |
-| XGBoost | 2.342 | 3.664 | 0.185 | 1.096 | -1.004 |
-| Moving average | 2.458 | 4.000 | 0.195 | 1.171 | 0.041 |
-| Naive | 3.092 | 5.314 | 0.245 | 1.451 | 0.526 |
-| Seasonal naive | 3.286 | 5.649 | 0.260 | 1.552 | 0.041 |
-
-Values are rounded to three decimals. MASE near 1 means the error is close to the seasonal-naive scale on the training history. Negative bias means the tree forecasts were low on this holdout.
-
-Inventory on the synthetic snapshot: 106 LOW, 47 MEDIUM, 24 HIGH, 23 CRITICAL, 28 overstock flags. The OR-Tools solve was `ortools_cp_sat` with status OPTIMAL, 103 order lines, operational cost 45,642 EUR and purchase cost 154,226 EUR inside the 250,000 EUR budget. On the 28-day forecast simulation, service level was 0.691 with no new orders, 0.796 with the reorder-point policy, and 0.960 with the optimised quantities. Stock, suppliers and purchase orders in that comparison are synthetic. The exact rows are in `artifacts/reports/policy_comparison.json`.
-
-## Screenshots
-
-Screenshots from the local Streamlit session. The capture frame is narrower than a desktop window, so some currency figures are clipped in the image. The page itself shows the full values.
-
-![Executive overview](docs/images/01_executive_overview.png)
-
-![Demand forecasting](docs/images/02_demand_forecasting.png)
-
-![Supply chain copilot](docs/images/06_ai_copilot.png)
-
-## Future improvements
-
-- Multi-period replenishment instead of a single cycle.
-- Quantile models for the forecast intervals.
-- More than one walk-forward origin on a larger machine.
-- Delta Lake if a cloud table format is required.
-- A real M5 training run once the official files are downloaded.
-- Production prediction logging before any drift chart is added.
-
-## Repository description
-
-Suggested GitHub description and topics are in [docs/GITHUB.md](docs/GITHUB.md).
-
-Large data, model files, metrics and `.env` are gitignored. Do not commit API keys.
+Suggested repository topics are in [docs/GITHUB.md](docs/GITHUB.md).

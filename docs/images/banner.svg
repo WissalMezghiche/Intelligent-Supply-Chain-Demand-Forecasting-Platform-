@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-label="Intelligent Supply Chain and Demand Forecasting Platform">
+  <rect width="1200" height="320" fill="#0E1C2F"/>
+  <rect x="0" y="0" width="12" height="320" fill="#0F6E56"/>
+  <text x="56" y="78" fill="#8FBFB2" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="18" letter-spacing="2">HELIOS RETAIL EUROPE · SAMPLE OPERATIONS</text>
+  <text x="56" y="132" fill="#F4F7F6" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="40" font-weight="650">Intelligent Supply Chain</text>
+  <text x="56" y="180" fill="#F4F7F6" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="40" font-weight="650">and Demand Forecasting</text>
+  <text x="56" y="224" fill="#C9D4D0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="18">28-day forecasts, stockout risk, and replenishment on a CPU laptop</text>
+  <g font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15">
+    <rect x="56" y="252" width="150" height="36" rx="18" fill="#0F6E56"/>
+    <text x="131" y="275" fill="#F4F7F6" text-anchor="middle">Forecast</text>
+    <rect x="218" y="252" width="150" height="36" rx="18" fill="#1F4E79"/>
+    <text x="293" y="275" fill="#F4F7F6" text-anchor="middle">Inventory</text>
+    <rect x="380" y="252" width="170" height="36" rx="18" fill="#C47B2B"/>
+    <text x="465" y="275" fill="#0E1C2F" text-anchor="middle">Replenishment</text>
+    <rect x="562" y="252" width="140" height="36" rx="18" fill="#8C3A4B"/>
+    <text x="632" y="275" fill="#F4F7F6" text-anchor="middle">Copilot</text>
+  </g>
+</svg>
