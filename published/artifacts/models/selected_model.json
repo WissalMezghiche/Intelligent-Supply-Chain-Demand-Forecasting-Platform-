@@ -1,0 +1,7 @@
+{
+    "model_name":  "lightgbm",
+    "model_version":  "lightgbm-20261201170233",
+    "path":  "artifacts/models/lightgbm.joblib",
+    "residual_std":  3.3193967832120372,
+    "selection_metric":  "wape"
+}

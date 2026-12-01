@@ -1,0 +1,50 @@
+[
+  {
+    "logged_at": "2026-12-01T17:04:14.915117+00:00",
+    "params": {
+      "model_name": "lightgbm",
+      "model_version": "lightgbm-20261201170233",
+      "profile": "local_small",
+      "train_rows": 63200,
+      "validation_rows": 5600,
+      "holdout_start": "2024-12-04",
+      "horizon": 28,
+      "strategy": "recursive"
+    },
+    "metrics": {
+      "mae": 2.183319427086008,
+      "rmse": 3.504364481431037,
+      "wape": 0.17281641848904783,
+      "mase": 1.0263515821284779,
+      "bias": -0.7286103247727274,
+      "n_predictions": 5600,
+      "n_series": 200
+    },
+    "mlflow_status": "logged",
+    "mlflow_run_id": "b005e315887c4127b2491fdad7e919b3"
+  },
+  {
+    "logged_at": "2026-12-01T17:05:36.240434+00:00",
+    "params": {
+      "model_name": "xgboost",
+      "model_version": "xgboost-20261201170233",
+      "profile": "local_small",
+      "train_rows": 63200,
+      "validation_rows": 5600,
+      "holdout_start": "2024-12-04",
+      "horizon": 28,
+      "strategy": "recursive"
+    },
+    "metrics": {
+      "mae": 2.341878889586244,
+      "rmse": 3.663790080180896,
+      "wape": 0.1853668854921337,
+      "mase": 1.0961878903360336,
+      "bias": -1.0044652535659926,
+      "n_predictions": 5600,
+      "n_series": 200
+    },
+    "mlflow_status": "logged",
+    "mlflow_run_id": "c6dedddb60d84866ae8afb2ce1209373"
+  }
+]

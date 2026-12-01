@@ -1,0 +1,308 @@
+{
+  "summary": {
+    "suppliers": 5,
+    "risk_counts": {
+      "MEDIUM": 4,
+      "LOW": 1
+    },
+    "single_source_products": 30,
+    "volatile_products": 18,
+    "thin_warehouses": 5,
+    "data_origin": "synthetic"
+  },
+  "flags": {
+    "single_source_products": [
+      {
+        "product_id": "FOODS_1_001",
+        "supplier_count": 1
+      },
+      {
+        "product_id": "FOODS_1_002",
+        "supplier_count": 1
+      },
+      {
+        "product_id": "FOODS_1_004",
+        "supplier_count": 1
+      },
+      {
+        "product_id": "FOODS_1_006",
+        "supplier_count": 1
+      },
+      {
+        "product_id": "FOODS_1_012",
+        "supplier_count": 1
+      },
+      {
+        "product_id": "FOODS_1_013",
+        "supplier_count": 1
+      },
+      {
+        "product_id": "FOODS_1_014",
+        "supplier_count": 1
+      },
+      {
+        "product_id": "FOODS_2_003",
+        "supplier_count": 1
+      },
+      {
+        "product_id": "FOODS_2_005",
+        "supplier_count": 1
+      },
+      {
+        "product_id": "FOODS_2_008",
+        "supplier_count": 1
+      },
+      {
+        "product_id": "FOODS_2_016",
+        "supplier_count": 1
+      },
+      {
+        "product_id": "HOBBIES_1_029",
+        "supplier_count": 1
+      },
+      {
+        "product_id": "HOBBIES_1_035",
+        "supplier_count": 1
+      },
+      {
+        "product_id": "HOBBIES_1_039",
+        "supplier_count": 1
+      },
+      {
+        "product_id": "HOBBIES_2_031",
+        "supplier_count": 1
+      },
+      {
+        "product_id": "HOBBIES_2_032",
+        "supplier_count": 1
+      },
+      {
+        "product_id": "HOBBIES_2_033",
+        "supplier_count": 1
+      },
+      {
+        "product_id": "HOBBIES_2_034",
+        "supplier_count": 1
+      },
+      {
+        "product_id": "HOBBIES_2_036",
+        "supplier_count": 1
+      },
+      {
+        "product_id": "HOBBIES_2_037",
+        "supplier_count": 1
+      },
+      {
+        "product_id": "HOBBIES_2_038",
+        "supplier_count": 1
+      },
+      {
+        "product_id": "HOBBIES_2_040",
+        "supplier_count": 1
+      },
+      {
+        "product_id": "HOUSEHOLD_1_017",
+        "supplier_count": 1
+      },
+      {
+        "product_id": "HOUSEHOLD_1_018",
+        "supplier_count": 1
+      },
+      {
+        "product_id": "HOUSEHOLD_1_021",
+        "supplier_count": 1
+      },
+      {
+        "product_id": "HOUSEHOLD_1_022",
+        "supplier_count": 1
+      },
+      {
+        "product_id": "HOUSEHOLD_1_028",
+        "supplier_count": 1
+      },
+      {
+        "product_id": "HOUSEHOLD_2_019",
+        "supplier_count": 1
+      },
+      {
+        "product_id": "HOUSEHOLD_2_023",
+        "supplier_count": 1
+      },
+      {
+        "product_id": "HOUSEHOLD_2_026",
+        "supplier_count": 1
+      }
+    ],
+    "volatile_products": [
+      {
+        "item_id": "HOBBIES_2_034",
+        "store_id": "FR_PAR_1",
+        "mean": 2.357142857142857,
+        "std": 2.1639176700003357,
+        "coefficient_of_variation": 0.9180256781819606
+      },
+      {
+        "item_id": "HOBBIES_1_039",
+        "store_id": "NL_AMS_1",
+        "mean": 2.2142857142857144,
+        "std": 2.0066028571830117,
+        "coefficient_of_variation": 0.9062077419536181
+      },
+      {
+        "item_id": "HOBBIES_1_039",
+        "store_id": "DE_BER_1",
+        "mean": 2.5357142857142856,
+        "std": 2.284928767139026,
+        "coefficient_of_variation": 0.9010986687308835
+      },
+      {
+        "item_id": "HOBBIES_2_033",
+        "store_id": "NL_AMS_1",
+        "mean": 2.5714285714285716,
+        "std": 2.2182504188289744,
+        "coefficient_of_variation": 0.8626529406557122
+      },
+      {
+        "item_id": "HOBBIES_1_030",
+        "store_id": "ES_MAD_1",
+        "mean": 2.4285714285714284,
+        "std": 2.0803947529356845,
+        "coefficient_of_variation": 0.8566331335617525
+      },
+      {
+        "item_id": "HOBBIES_2_037",
+        "store_id": "DE_BER_1",
+        "mean": 2.9285714285714284,
+        "std": 2.493377471810319,
+        "coefficient_of_variation": 0.8513971854962066
+      },
+      {
+        "item_id": "HOBBIES_2_036",
+        "store_id": "ES_MAD_1",
+        "mean": 2.392857142857143,
+        "std": 2.006273230428068,
+        "coefficient_of_variation": 0.8384425440594911
+      },
+      {
+        "item_id": "HOBBIES_1_030",
+        "store_id": "NL_AMS_1",
+        "mean": 2.75,
+        "std": 2.3033791601808757,
+        "coefficient_of_variation": 0.8375924218839548
+      },
+      {
+        "item_id": "HOBBIES_1_030",
+        "store_id": "IT_MIL_1",
+        "mean": 3.2857142857142856,
+        "std": 2.6367367999823097,
+        "coefficient_of_variation": 0.8024851130380943
+      },
+      {
+        "item_id": "HOBBIES_2_038",
+        "store_id": "IT_MIL_1",
+        "mean": 2.0714285714285716,
+        "std": 1.6539195069439552,
+        "coefficient_of_variation": 0.7984438999039782
+      },
+      {
+        "item_id": "HOBBIES_2_038",
+        "store_id": "FR_PAR_1",
+        "mean": 1.7857142857142858,
+        "std": 1.4235360994562192,
+        "coefficient_of_variation": 0.7971802156954827
+      },
+      {
+        "item_id": "HOBBIES_2_031",
+        "store_id": "NL_AMS_1",
+        "mean": 2.75,
+        "std": 2.1879298519461354,
+        "coefficient_of_variation": 0.7956108552531401
+      },
+      {
+        "item_id": "HOBBIES_2_036",
+        "store_id": "NL_AMS_1",
+        "mean": 3.857142857142857,
+        "std": 3.0515847214470893,
+        "coefficient_of_variation": 0.7911515944492453
+      },
+      {
+        "item_id": "HOBBIES_2_038",
+        "store_id": "NL_AMS_1",
+        "mean": 2.7857142857142856,
+        "std": 2.166361394855829,
+        "coefficient_of_variation": 0.7776681930251694
+      },
+      {
+        "item_id": "HOBBIES_2_032",
+        "store_id": "FR_PAR_1",
+        "mean": 4.178571428571429,
+        "std": 3.2209220146316215,
+        "coefficient_of_variation": 0.7708189436725248
+      },
+      {
+        "item_id": "HOBBIES_1_035",
+        "store_id": "ES_MAD_1",
+        "mean": 2.357142857142857,
+        "std": 1.809732652944151,
+        "coefficient_of_variation": 0.7677653679157005
+      },
+      {
+        "item_id": "HOBBIES_2_031",
+        "store_id": "IT_MIL_1",
+        "mean": 2.392857142857143,
+        "std": 1.8122890316921123,
+        "coefficient_of_variation": 0.7573745207071514
+      },
+      {
+        "item_id": "HOBBIES_2_032",
+        "store_id": "IT_MIL_1",
+        "mean": 3.857142857142857,
+        "std": 2.915022212154566,
+        "coefficient_of_variation": 0.7557464994474801
+      }
+    ],
+    "warehouses_with_insufficient_inventory": [
+      {
+        "warehouse_id": "WH_DE_BER",
+        "warehouse_name": "Berlin Fulfilment Centre",
+        "sku_count": 40,
+        "high_or_critical": 7,
+        "critical": 2,
+        "share": 0.175
+      },
+      {
+        "warehouse_id": "WH_ES_MAD",
+        "warehouse_name": "Madrid Fulfilment Centre",
+        "sku_count": 40,
+        "high_or_critical": 9,
+        "critical": 4,
+        "share": 0.225
+      },
+      {
+        "warehouse_id": "WH_FR_PAR",
+        "warehouse_name": "Paris Fulfilment Centre",
+        "sku_count": 40,
+        "high_or_critical": 11,
+        "critical": 7,
+        "share": 0.275
+      },
+      {
+        "warehouse_id": "WH_IT_MIL",
+        "warehouse_name": "Milan Fulfilment Centre",
+        "sku_count": 40,
+        "high_or_critical": 10,
+        "critical": 5,
+        "share": 0.25
+      },
+      {
+        "warehouse_id": "WH_NL_AMS",
+        "warehouse_name": "Amsterdam Fulfilment Centre",
+        "sku_count": 40,
+        "high_or_critical": 10,
+        "critical": 5,
+        "share": 0.25
+      }
+    ],
+    "data_origin": "synthetic"
+  }
+}

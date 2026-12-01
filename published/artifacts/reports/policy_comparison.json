@@ -1,0 +1,53 @@
+[
+  {
+    "policy": "current_policy",
+    "stockout_events": 1697,
+    "served_units": 46278.229086058025,
+    "demand_units": 66930.75668183627,
+    "ending_inventory": 42609.77091394199,
+    "holding_cost": 27302.550171781546,
+    "stockout_cost": 178065.5833157586,
+    "ordering_cost": 0.0,
+    "purchase_cost": 0.0,
+    "replenishment_orders": 0,
+    "data_note": "Simulated on the forecast path. Supplier and stock inputs are synthetic in sample mode.",
+    "service_level": 0.6914344223844261,
+    "average_inventory": 305.3504212797135,
+    "excess_inventory": 42609.77091394199,
+    "total_operational_cost": 205368.13348754012
+  },
+  {
+    "policy": "reorder_point_policy",
+    "stockout_events": 1163,
+    "served_units": 53261.35657434879,
+    "demand_units": 66930.75668183627,
+    "ending_inventory": 42982.64342565123,
+    "holding_cost": 28056.75655807868,
+    "stockout_cost": 115747.69340943251,
+    "ordering_cost": 1100.0,
+    "purchase_cost": 59252.63000000001,
+    "replenishment_orders": 44,
+    "data_note": "Simulated on the forecast path. Supplier and stock inputs are synthetic in sample mode.",
+    "service_level": 0.7957680327376743,
+    "average_inventory": 313.5399395734611,
+    "excess_inventory": 42982.64342565123,
+    "total_operational_cost": 144904.4499675112
+  },
+  {
+    "policy": "optimized_policy",
+    "stockout_events": 236,
+    "served_units": 64279.1254593911,
+    "demand_units": 66930.75668183627,
+    "ending_inventory": 44304.87454060892,
+    "holding_cost": 30825.26384779497,
+    "stockout_cost": 24138.433205632842,
+    "ordering_cost": 2575.0,
+    "purchase_cost": 154225.9699999999,
+    "replenishment_orders": 103,
+    "data_note": "Simulated on the forecast path. Supplier and stock inputs are synthetic in sample mode.",
+    "service_level": 0.9603824705725347,
+    "average_inventory": 344.2317496127127,
+    "excess_inventory": 44304.87454060892,
+    "total_operational_cost": 57538.69705342781
+  }
+]

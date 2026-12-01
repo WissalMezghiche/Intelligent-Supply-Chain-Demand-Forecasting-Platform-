@@ -1,0 +1,71 @@
+{
+  "data_source": "sample",
+  "profile": "local_small",
+  "strategy": "recursive",
+  "horizon_days": 28,
+  "holdout_start": "2024-12-04",
+  "holdout_end": "2024-12-31",
+  "validation_start": "2024-11-06",
+  "n_train_rows": 63200,
+  "n_validation_rows": 5600,
+  "n_series": 200,
+  "models": {
+    "moving_average": {
+      "mae": 2.4575765306122452,
+      "rmse": 3.9995694921389955,
+      "wape": 0.19452470807260275,
+      "mase": 1.1713637264444987,
+      "bias": 0.04125000000000002,
+      "n_predictions": 5600,
+      "n_series": 200
+    },
+    "naive": {
+      "mae": 3.0923214285714287,
+      "rmse": 5.314384119672624,
+      "wape": 0.2447667104835404,
+      "mase": 1.4509773090742357,
+      "bias": 0.52625,
+      "n_predictions": 5600,
+      "n_series": 200
+    },
+    "seasonal_naive": {
+      "mae": 3.2855357142857144,
+      "rmse": 5.649194000664418,
+      "wape": 0.2600602128651995,
+      "mase": 1.55189882050997,
+      "bias": 0.04125,
+      "n_predictions": 5600,
+      "n_series": 200
+    },
+    "lightgbm": {
+      "mae": 2.183319427086008,
+      "rmse": 3.504364481431037,
+      "wape": 0.17281641848904783,
+      "mase": 1.0263515821284779,
+      "bias": -0.7286103247727274,
+      "n_predictions": 5600,
+      "n_series": 200
+    },
+    "xgboost": {
+      "mae": 2.341878889586244,
+      "rmse": 3.663790080180896,
+      "wape": 0.1853668854921337,
+      "mase": 1.0961878903360336,
+      "bias": -1.0044652535659926,
+      "n_predictions": 5600,
+      "n_series": 200
+    }
+  },
+  "selected_model": "lightgbm",
+  "selected_model_version": "lightgbm-20261201170233",
+  "model_errors": {},
+  "best_baseline": "moving_average",
+  "baseline_wape_lower_than_selected": false,
+  "interval_method": "one-step validation residual standard deviation multiplied by sqrt(horizon day)",
+  "notes": [
+    "Holdout metrics use recursive forecasts from a single origin at the start of the last horizon window.",
+    "The model is fit only on dates before the validation window. Validation is used for early stopping.",
+    "Test actuals are not used as recursive inputs.",
+    "These figures describe the configured local sample or the supplied extract. They are not a Kaggle M5 leaderboard score."
+  ]
+}

@@ -182,6 +182,7 @@ def load_settings(
         raise ConfigurationError(f"settings.yaml is missing paths: {missing_paths}")
 
     total, available = memory_status()
+    materialize_published_snapshot(root)
     return Settings(
         project_name=str(raw.get("project_name", "Intelligent Supply Chain & Demand Forecasting Platform")),
         profile_name=profile_name,
@@ -202,6 +203,26 @@ def load_settings(
         total_memory_bytes=total,
         available_memory_bytes=available,
     )
+
+
+def materialize_published_snapshot(root: Path) -> None:
+    """Copy the committed sample snapshot when a fresh checkout has no Gold tables.
+
+    Generated Parquet is not part of a normal clone. ``published/`` holds the
+    synthetic sample outputs so a hosted app can open without retraining.
+    An existing ``data/gold/daily_sales.parquet`` is left unchanged.
+    """
+    import shutil
+
+    published = root / "published"
+    if not (published / "data").exists():
+        return
+    if (root / "data" / "gold" / "daily_sales.parquet").exists():
+        return
+    for folder in ("data", "artifacts"):
+        source = published / folder
+        if source.exists():
+            shutil.copytree(source, root / folder, dirs_exist_ok=True)
 
 
 def n_jobs() -> int:
