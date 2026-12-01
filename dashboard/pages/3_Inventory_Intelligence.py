@@ -12,18 +12,22 @@ if str(ROOT) not in sys.path:
 import plotly.express as px
 import streamlit as st
 
-from dashboard.common import PALETTE, get_context, guard, records
+from dashboard.common import RISK_COLORS, RISK_ORDER, get_context, guard, kpis, page_header, show_chart, show_table
 from dashboard.theme import apply_theme
 
 apply_theme()
 _settings, data = get_context()
-st.title("Inventory intelligence")
+page_header(
+    "Inventory intelligence",
+    "Safety stock, reorder point and stockout risk for the current synthetic inventory position.",
+)
 frame = guard(lambda: data.inventory_positions())
-filters = st.columns(4)
-category = filters[0].selectbox("Category", ["All", *sorted(frame["category"].dropna().astype(str).unique())])
-warehouse = filters[1].selectbox("Warehouse", ["All", *sorted(frame["warehouse_id"].dropna().astype(str).unique())])
-risk = filters[2].selectbox("Risk", ["All", "CRITICAL", "HIGH", "MEDIUM", "LOW"])
-product = filters[3].text_input("Product contains")
+with st.container(border=True):
+    filters = st.columns(4)
+    category = filters[0].selectbox("Category", ["All", *sorted(frame["category"].dropna().astype(str).unique())])
+    warehouse = filters[1].selectbox("Warehouse", ["All", *sorted(frame["warehouse_id"].dropna().astype(str).unique())])
+    risk = filters[2].selectbox("Risk", ["All", *RISK_ORDER])
+    product = filters[3].text_input("Product contains")
 view = frame.copy()
 if category != "All":
     view = view.loc[view["category"] == category]
@@ -35,13 +39,29 @@ if product:
     mask = view["product_name"].astype(str).str.contains(product, case=False) | view["product_id"].astype(str).str.contains(product, case=False)
     view = view.loc[mask]
 
-metrics = st.columns(4)
-metrics[0].metric("Positions", len(view))
-metrics[1].metric("Available units", f"{view['available_stock'].sum():,.0f}")
-metrics[2].metric("High or critical", int(view["risk_level"].isin(["HIGH", "CRITICAL"]).sum()))
-metrics[3].metric("Overstock", int(view["overstock"].sum()))
+high_or_critical = int(view["risk_level"].isin(["HIGH", "CRITICAL"]).sum()) if not view.empty else 0
+kpis(
+    [
+        ("Positions", f"{len(view):,}"),
+        ("Available units", f"{view['available_stock'].sum():,.0f}" if not view.empty else "0"),
+        ("High or critical", f"{high_or_critical:,}", "bad" if high_or_critical else ""),
+        ("Overstock", f"{(int(view['overstock'].sum()) if not view.empty else 0):,}", "warn"),
+    ]
+)
 counts = view["risk_level"].value_counts().rename_axis("risk_level").reset_index(name="positions")
-st.plotly_chart(px.bar(counts, x="risk_level", y="positions", title="Risk mix in the current filter", color_discrete_sequence=PALETTE), width="stretch")
+if not counts.empty:
+    show_chart(
+        px.bar(
+            counts,
+            x="risk_level",
+            y="positions",
+            title="Risk mix in the current filter",
+            color="risk_level",
+            color_discrete_map=RISK_COLORS,
+            category_orders={"risk_level": RISK_ORDER},
+        ),
+        height=300,
+    )
 columns = [
     "product_name",
     "warehouse_id",
@@ -54,7 +74,7 @@ columns = [
     "risk_level",
     "overstock",
 ]
-st.dataframe(records(view[columns]), width="stretch", hide_index=True)
+show_table(view[columns] if not view.empty else view.reindex(columns=columns))
 as_of = view["as_of_date"].iloc[0] if not view.empty else "n/a"
 st.caption(
     f"As of {as_of}. Safety stock = Z × demand standard deviation × sqrt(lead time). "

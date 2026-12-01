@@ -11,14 +11,16 @@ if str(ROOT) not in sys.path:
 
 import streamlit as st
 
-from dashboard.common import get_context
+from dashboard.common import get_context, page_header
 from dashboard.theme import apply_theme
 from src.assistant.copilot import answer_question
 
 apply_theme()
 settings, _data = get_context()
-st.title("Supply chain copilot")
-st.caption("Answers come from the local tables. The assistant cannot place orders or change stock. An API key only rephrases the same facts.")
+page_header(
+    "Supply chain copilot",
+    "Answers come from the local tables. The assistant cannot place orders or change stock. An API key only rephrases the same facts.",
+)
 examples = [
     "Which products are at the highest risk of stockout?",
     "What is the expected demand for Organic Whole Milk 1L over the next 28 days?",
@@ -39,11 +41,15 @@ for message in st.session_state["messages"]:
                 st.write("Sources: " + ", ".join(message["sources"]))
                 st.write(f"Mode: {message.get('mode')}")
                 st.json(message.get("facts") or [])
-question = st.chat_input("Ask about the loaded data")
-if question is None and not st.session_state["messages"]:
-    st.write("Try one of these:")
-    for example in examples:
-        st.write(f"- {example}")
+
+pending = None
+if not st.session_state["messages"]:
+    st.caption("Try one of these")
+    columns = st.columns(2)
+    for index, example in enumerate(examples):
+        if columns[index % 2].button(example, key=f"prompt-{index}"):
+            pending = example
+question = st.chat_input("Ask about the loaded data") or pending
 if question:
     st.session_state["messages"].append({"role": "user", "content": question})
     result = answer_question(question, settings)
