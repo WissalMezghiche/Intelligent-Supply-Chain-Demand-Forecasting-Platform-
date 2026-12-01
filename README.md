@@ -13,7 +13,7 @@
 
 A local control tower for a fictional European retailer, Helios Retail Europe. It turns daily sales into a 28-day demand forecast, a stockout-risk position, and a replenishment recommendation, then shows the results in FastAPI and Streamlit.
 
-The live dashboard is public and stays online when this laptop is off:
+The live dashboard is public :
 
 **https://helios-supply-forecast.streamlit.app/**
 
