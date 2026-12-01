@@ -11,7 +11,7 @@ if str(ROOT) not in sys.path:
 
 import streamlit as st
 
-from dashboard.theme import apply_theme, brand
+from dashboard.theme import apply_theme
 
 st.set_page_config(
     page_title="Supply Chain Control Tower",
@@ -20,7 +20,18 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 apply_theme()
-brand()
+st.sidebar.markdown(
+    """
+    <div class="sc-brand">
+        <div class="sc-mark">H</div>
+        <div>
+            <div class="sc-brand-name">Helios</div>
+            <div class="sc-brand-sub">Supply control tower</div>
+        </div>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
 
 PAGES = [
     st.Page("pages/1_Executive_Overview.py", title="Executive Overview", default=True),
