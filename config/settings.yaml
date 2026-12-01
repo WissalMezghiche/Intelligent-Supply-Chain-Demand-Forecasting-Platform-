@@ -1,0 +1,79 @@
+project_name: Intelligent Supply Chain & Demand Forecasting Platform
+profile: local_small
+random_seed: 42
+forecast_horizon: 28
+service_level_z: 1.65
+review_period_days: 7
+ordering_cost: 25.0
+stockout_penalty_per_unit: 8.0
+holding_cost_per_unit_day: 0.02
+procurement_budget: 250000.0
+currency: EUR
+data_source: sample
+sample_end_date: "2024-12-31"
+
+paths:
+  data: data
+  artifacts: artifacts
+  raw_sample: data/raw/sample
+  raw_m5: data/raw/m5
+  raw_uci: data/raw/uci
+  bronze: data/bronze
+  silver: data/silver
+  gold: data/gold
+  synthetic: data/synthetic
+  models: artifacts/models
+  metrics: artifacts/metrics
+  reports: artifacts/reports
+  forecasts: artifacts/forecasts
+  knowledge: docs/knowledge
+
+profiles:
+  local_small:
+    n_products: 40
+    n_stores: 5
+    n_suppliers: 5
+    n_days: 400
+    max_series: 200
+    train_max_rows: 120000
+    lgb_n_estimators: 80
+    lgb_learning_rate: 0.08
+    lgb_num_leaves: 31
+    lgb_min_child_samples: 20
+    xgb_n_estimators: 80
+    xgb_learning_rate: 0.08
+    xgb_max_depth: 6
+    walk_forward_origins: 1
+    optimizer_time_limit_seconds: 10
+  local_standard:
+    n_products: 120
+    n_stores: 8
+    n_suppliers: 8
+    n_days: 730
+    max_series: 800
+    train_max_rows: 400000
+    lgb_n_estimators: 200
+    lgb_learning_rate: 0.05
+    lgb_num_leaves: 63
+    lgb_min_child_samples: 30
+    xgb_n_estimators: 180
+    xgb_learning_rate: 0.05
+    xgb_max_depth: 6
+    walk_forward_origins: 2
+    optimizer_time_limit_seconds: 20
+  scalable:
+    n_products: 400
+    n_stores: 10
+    n_suppliers: 12
+    n_days: 1095
+    max_series: 4000
+    train_max_rows: 1500000
+    lgb_n_estimators: 250
+    lgb_learning_rate: 0.05
+    lgb_num_leaves: 63
+    lgb_min_child_samples: 40
+    xgb_n_estimators: 200
+    xgb_learning_rate: 0.05
+    xgb_max_depth: 6
+    walk_forward_origins: 2
+    optimizer_time_limit_seconds: 30

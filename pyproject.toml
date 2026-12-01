@@ -1,0 +1,16 @@
+[project]
+name = "intelligent-supply-chain-platform"
+version = "1.0.0"
+description = "Local intelligent supply chain and demand forecasting platform"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{name = "Helios Retail Europe Demo"}]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.setuptools.packages.find]
+include = ["src*", "api*", "dashboard*"]

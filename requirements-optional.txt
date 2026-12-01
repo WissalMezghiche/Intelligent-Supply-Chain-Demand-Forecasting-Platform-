@@ -1,0 +1,10 @@
+# Optional extensions. Do not install these for the default laptop workflow.
+# PySpark is used only by pipelines/spark/m5_spark_job.py.
+pyspark>=3.5,<4
+
+# LSTM experiments in src/forecasting/optional_deep_learning.py.
+# torch is large. The default pipeline does not import it.
+# torch>=2.2
+
+# Airflow is used only by pipelines/airflow/supply_chain_dag.py.
+# apache-airflow>=2.9
