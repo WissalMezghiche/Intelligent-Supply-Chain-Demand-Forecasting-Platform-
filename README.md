@@ -3,6 +3,7 @@
 </p>
 
 <p align="center">
+  <a href="https://helios-supply-forecast.streamlit.app/"><img src="https://img.shields.io/badge/Live%20app-open%20dashboard-0F6E56?style=flat-square" alt="Live dashboard"></a>
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.10%2B-0F6E56?style=flat-square&logo=python&logoColor=white" alt="Python 3.10+"></a>
   <img src="https://img.shields.io/badge/CPU-only-1F4E79?style=flat-square" alt="CPU only">
   <img src="https://img.shields.io/badge/profile-local__small-C47B2B?style=flat-square" alt="Default profile local_small">
@@ -12,9 +13,11 @@
 
 A local control tower for a fictional European retailer, Helios Retail Europe. It turns daily sales into a 28-day demand forecast, a stockout-risk position, and a replenishment recommendation, then shows the results in FastAPI and Streamlit.
 
-The repository is public: [WissalMezghiche/Intelligent-Supply-Chain-Demand-Forecasting-Platform-](https://github.com/WissalMezghiche/Intelligent-Supply-Chain-Demand-Forecasting-Platform-). The folder `published/` is the synthetic sample snapshot, so a hosted copy opens the dashboard without retraining. It is not the Kaggle M5 dataset.
+The live dashboard is public and stays online when this laptop is off:
 
-The app stays online, including when this laptop is off, on [Streamlit Community Cloud](https://share.streamlit.io). Sign in with GitHub, create an app from branch `main`, and set the entry file to `dashboard/app.py` with Python 3.10. Community Cloud then keeps that URL available for anyone.
+**https://helios-supply-forecast.streamlit.app/**
+
+The repository is public: [WissalMezghiche/Intelligent-Supply-Chain-Demand-Forecasting-Platform-](https://github.com/WissalMezghiche/Intelligent-Supply-Chain-Demand-Forecasting-Platform-). The folder `published/` is the synthetic sample snapshot, so the hosted dashboard opens without retraining. It is not the Kaggle M5 dataset. Community Cloud runs that app on Python 3.12.
 
 The default path also runs on a CPU laptop. It does not need a GPU, a paid API, Docker, or the Kaggle M5 download.
 
