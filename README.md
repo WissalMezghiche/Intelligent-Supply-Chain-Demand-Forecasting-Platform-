@@ -9,6 +9,7 @@
   <img src="https://img.shields.io/badge/profile-local__small-C47B2B?style=flat-square" alt="Default profile local_small">
   <img src="https://img.shields.io/badge/horizon-28%20days-0E1C2F?style=flat-square" alt="28 day horizon">
   <img src="https://img.shields.io/badge/data-synthetic%20sample-8C3A4B?style=flat-square" alt="Synthetic sample data">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-0E1C2F?style=flat-square" alt="MIT License"></a>
 </p>
 
 A local control tower for a fictional European retailer, Helios Retail Europe. It turns daily sales into a 28-day demand forecast, a stockout-risk position, and a replenishment recommendation, then shows the results in FastAPI and Streamlit.
@@ -158,6 +159,7 @@ A product is sold in a store. A warehouse holds that product for the store. A su
 12. [Sample results](#sample-results)
 13. [Tests and Docker](#tests-and-docker)
 14. [Limits and next steps](#limits-and-next-steps)
+15. [License](#license)
 
 ## Business problem
 
@@ -581,3 +583,7 @@ Compose starts the API on port 8000 and Streamlit on port 8501, with `./data` an
 Later work: multi-period replenishment, quantile intervals, more walk-forward origins, a real M5 run after the official files are downloaded, and production prediction logs before any drift chart.
 
 Suggested repository topics are in [docs/GITHUB.md](docs/GITHUB.md).
+
+## License
+
+This project is released under the [MIT License](LICENSE). Copyright (c) 2026 Wissal Mezghiche.

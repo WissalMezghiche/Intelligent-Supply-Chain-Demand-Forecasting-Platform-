@@ -3,6 +3,7 @@ name = "intelligent-supply-chain-platform"
 version = "1.0.0"
 description = "Local intelligent supply chain and demand forecasting platform"
 readme = "README.md"
+license = "MIT"
 requires-python = ">=3.10"
 authors = [{name = "Helios Retail Europe Demo"}]
 
