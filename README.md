@@ -29,21 +29,135 @@ The default path also runs on a CPU laptop. It does not need a GPU, a paid API, 
 | Interface | Seven-page Streamlit control tower and a REST API |
 | Sample result | LightGBM holdout WAPE **0.173** on 200 series. Not an M5 score. |
 
+## Start here
+
+This page is for someone opening the repository for the first time.
+
+Helios Retail Europe is a fictional company. The platform answers one planning question: **which products will run short in the next 28 days, and how much should each warehouse order?** It does that in public at [helios-supply-forecast.streamlit.app](https://helios-supply-forecast.streamlit.app/). The numbers on that site come from a built-in sample, not from a live retailer and not from the Kaggle M5 contest.
+
+You do not need to train a model to look around. The folder `published/` already holds the sample forecast, the risk table, and the order list. The hosted app copies those files when it starts.
+
+### What each tool is for
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python">
+  <img src="https://img.shields.io/badge/pandas-150458?style=for-the-badge&logo=pandas&logoColor=white" alt="pandas">
+  <img src="https://img.shields.io/badge/Polars-0E0E0E?style=for-the-badge&logo=polars&logoColor=white" alt="Polars">
+  <img src="https://img.shields.io/badge/DuckDB-FFF000?style=for-the-badge&logo=duckdb&logoColor=black" alt="DuckDB">
+  <img src="https://img.shields.io/badge/scikit--learn-F7931E?style=for-the-badge&logo=scikitlearn&logoColor=white" alt="scikit-learn">
+  <img src="https://img.shields.io/badge/LightGBM-0F6E56?style=for-the-badge" alt="LightGBM">
+  <img src="https://img.shields.io/badge/XGBoost-1F4E79?style=for-the-badge" alt="XGBoost">
+  <img src="https://img.shields.io/badge/OR--Tools-8C3A4B?style=for-the-badge" alt="OR-Tools">
+  <img src="https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI">
+  <img src="https://img.shields.io/badge/Streamlit-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white" alt="Streamlit">
+  <img src="https://img.shields.io/badge/Plotly-3F4F75?style=for-the-badge&logo=plotly&logoColor=white" alt="Plotly">
+</p>
+
+| Tool | Its job here | Why this step exists |
+| --- | --- | --- |
+| Python | Runs every stage on the laptop CPU | One language from the sample file to the dashboard |
+| pandas and Polars | Hold tables in memory while they are checked and joined | Sales, stock, and orders have to meet before a decision |
+| DuckDB | Runs the Gold SQL on Parquet files | The business tables stay files, not a database server |
+| scikit-learn | Scores the holdout and builds the seasonal baselines | The boosted models need a simple comparison |
+| LightGBM and XGBoost | Learn the next day's demand from past lags | One of them is selected by holdout WAPE |
+| OR-Tools | Solves the order quantities under budget and capacity | A reorder point is not the same as a costed purchase plan |
+| FastAPI | Serves forecasts, risk, orders, and the copilot as JSON | Another program can read the same tables as the dashboard |
+| Streamlit and Plotly | Draw the seven-page control tower | A planner can read the result without calling the API |
+| MLflow | Records the training run when the library imports | The experiment file remains even if MLflow is skipped |
+
+PySpark, Airflow, and the optional LSTM are in the repository and are not part of this path.
+
+### Workflow
+
+Each box is one stage. The sentence under the name is the goal of that stage.
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'fontFamily': 'Segoe UI, Arial', 'lineColor': '#1F4E79', 'textColor': '#0E1C2F'}}}%%
+flowchart TB
+    S1["1 · Sample generator\nCreate Helios with a fixed seed"]:::source
+    S2["2 · Bronze\nStore the raw rows and when they arrived"]:::layer
+    S3["3 · Silver\nFix types, keys, and missing sales days"]:::layer
+    S4["4 · Gold in DuckDB\nBuild the tables a planner would recognise"]:::layer
+    S5["5 · Features\nUse only information known before that day"]:::model
+    S6["6 · Train\nCompare baselines, LightGBM, and XGBoost"]:::model
+    S7["7 · Forecast\nRoll the chosen model forward 28 days"]:::model
+    S8["8 · Inventory\nTurn the forecast into cover and risk"]:::decision
+    S9["9 · OR-Tools\nChoose order quantities inside the budget"]:::decision
+    S10["10 · Dashboard, API, copilot\nShow the same files, and do not place an order"]:::serve
+
+    S1 --> S2 --> S3 --> S4 --> S5 --> S6 --> S7 --> S8 --> S9 --> S10
+
+    classDef source fill:#E7F4EF,stroke:#0F6E56,color:#0E1C2F
+    classDef layer fill:#E8EEF6,stroke:#1F4E79,color:#0E1C2F
+    classDef model fill:#F8F1E6,stroke:#C47B2B,color:#0E1C2F
+    classDef decision fill:#F8EDEA,stroke:#8C3A4B,color:#0E1C2F
+    classDef serve fill:#F4F7F6,stroke:#0E1C2F,color:#0E1C2F
+```
+
+| Step | Goal |
+| --- | --- |
+| 1. Sample | Give every later step a complete retailer: products, stores, warehouses, suppliers, sales, stock, and purchase orders |
+| 2. Bronze | Keep an untouched copy of those files, with the source name and the ingestion time |
+| 3. Silver | Drop broken rows, reject duplicate keys, and fill gaps in a sales series with zero |
+| 4. Gold | Produce daily sales, prices, and the other business tables the model and the dashboard share |
+| 5. Features | Add lags and calendar fields that could have been known on that day. Future sales stay out |
+| 6. Train | Fit LightGBM and XGBoost, score them on a later holdout, and keep the lower WAPE |
+| 7. Forecast | Predict one day, append that prediction, and repeat until 28 days exist. Holdout actuals are not fed back in |
+| 8. Inventory | Compute safety stock, reorder point, days of cover, and LOW / MEDIUM / HIGH / CRITICAL |
+| 9. Replenishment | Minimise ordering, holding, and stockout cost for one cycle, inside budget, capacity, and minimum-order rules |
+| 10. Explain | Open the same result in the dashboard, the API, or the copilot. None of them can send a purchase order |
+
+### How the pieces connect
+
+```mermaid
+flowchart LR
+    Sales["Daily sales"]:::layer
+    Forecast["28-day forecast"]:::model
+    Stock["Warehouse stock"]:::decision
+    Supplier["Supplier lead time"]:::decision
+    Order["Recommended order"]:::serve
+
+    Sales --> Forecast
+    Forecast --> Stock
+    Supplier --> Stock
+    Stock --> Order
+
+    classDef layer fill:#E8EEF6,stroke:#1F4E79,color:#0E1C2F
+    classDef model fill:#F8F1E6,stroke:#C47B2B,color:#0E1C2F
+    classDef decision fill:#F8EDEA,stroke:#8C3A4B,color:#0E1C2F
+    classDef serve fill:#E7F4EF,stroke:#0F6E56,color:#0E1C2F
+```
+
+A product is sold in a store. A warehouse holds that product for the store. A supplier ships it. The forecast says how many units the next 28 days need. Stock and open purchase orders say what is already coming. The order is what is still missing, after the budget check. The full column list is in [Data schema](#data-schema).
+
+### Where to click
+
+| Page | Goal of the page |
+| --- | --- |
+| Executive Overview | See whether the retailer, as calculated, is short or long |
+| Demand Forecasting | Check one product's history against its 28-day forecast |
+| Inventory Intelligence | Filter stock, cover, and risk |
+| Replenishment | Read the order list, or try a budget change without saving it |
+| Supplier Analytics | Read the synthetic delivery scorecard |
+| AI Copilot | Ask a question and see which file answered it |
+| Model Monitoring | Compare holdout error. This is not live production monitoring |
+
 ## Contents
 
-1. [Business problem](#business-problem)
-2. [Architecture](#architecture)
-3. [Data schema](#data-schema)
-4. [Technology](#technology)
-5. [Datasets](#datasets)
-6. [Install and run](#install-and-run)
-7. [Configuration](#configuration)
-8. [Pipeline commands](#pipeline-commands)
-9. [API](#api)
-10. [Dashboard](#dashboard)
-11. [Sample results](#sample-results)
-12. [Tests and Docker](#tests-and-docker)
-13. [Limits and next steps](#limits-and-next-steps)
+1. [Start here](#start-here)
+2. [Business problem](#business-problem)
+3. [Architecture](#architecture)
+4. [Data schema](#data-schema)
+5. [Technology](#technology)
+6. [Datasets](#datasets)
+7. [Install and run](#install-and-run)
+8. [Configuration](#configuration)
+9. [Pipeline commands](#pipeline-commands)
+10. [API](#api)
+11. [Dashboard](#dashboard)
+12. [Sample results](#sample-results)
+13. [Tests and Docker](#tests-and-docker)
+14. [Limits and next steps](#limits-and-next-steps)
 
 ## Business problem
 
